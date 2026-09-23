@@ -7,6 +7,8 @@ O projeto Tem Vaga Aí é uma aplicação voltada para estudantes que procuram m
 ## Disciplina
 
 Programação para Dispositivos Móveis  
+Professor: Nator Junior Carvalho da Costa
+Aluno: Luiz Eduardo Paiva Ribeiro
 UFC Campus Quixadá  
 2026.2
 
@@ -164,10 +166,3 @@ src/data/db.json
 ```
 
 A leitura e a gravação são feitas com `fs/promises` do Node.js.
-
-## Projeto utilizado como referência
-
-O domínio do projeto anterior foi usado como referência para regras de negócio, entidades e comportamento esperado. A API foi reimplementada em Node.js + Express para atender ao escopo da disciplina e evitar a arquitetura mais complexa do backend antigo.
-
-- Backend antigo: https://github.com/eduardoribeiir/web-2025-2-tem-vaga-ai-ribeiro-backend
-- Frontend antigo: https://github.com/eduardoribeiir/web-2025-2-tem-vaga-ai-ribeiro-frontend
