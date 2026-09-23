@@ -1,0 +1,1 @@
+# mobile_2026.2_tem_vaga_ai
