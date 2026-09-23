@@ -1,0 +1,23 @@
+{
+  "name": "tem-vaga-ai-mobile-backend",
+  "version": "1.0.0",
+  "description": "API REST para o projeto Tem Vaga Aí - etapa mobile backend",
+  "type": "module",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "node --watch src/app.js"
+  },
+  "keywords": [
+    "node",
+    "express",
+    "api",
+    "mobile",
+    "backend"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
