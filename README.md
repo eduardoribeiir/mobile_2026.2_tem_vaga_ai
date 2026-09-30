@@ -7,6 +7,8 @@ O **Tem Vaga Aí?** é uma aplicação voltada para estudantes que procuram mora
 ## Disciplina
 
 **Programação para Dispositivos Móveis**  
+Professor: Nator Junior Carvalho da Costa  
+Aluno: Luiz Eduardo Paiva Ribeiro  
 UFC - Campus Quixadá  
 Semestre 2026.2
 
