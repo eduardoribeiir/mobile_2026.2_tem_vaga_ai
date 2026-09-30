@@ -43,7 +43,7 @@ class AnuncioService {
     return anuncio;
   }
 
-  validarDadosDoAnuncio(dados, { permitirStatusOpcional = true } = {}) {
+  validarDadosDoAnuncio(dados) {
     const titulo = typeof dados?.titulo === 'string' ? dados.titulo.trim() : '';
     const descricao = typeof dados?.descricao === 'string' ? dados.descricao.trim() : '';
     const localizacao = typeof dados?.localizacao === 'string' ? dados.localizacao.trim() : '';
@@ -51,7 +51,7 @@ class AnuncioService {
     const quartos = Number(dados?.quartos);
     const banheiros = Number(dados?.banheiros);
     const categoriaId = Number(dados?.categoriaId);
-    let status = typeof dados?.status === 'string' ? dados.status.trim() : 'published';
+    const status = typeof dados?.status === 'string' ? dados.status.trim() : 'published';
 
     if (!titulo) {
       throw criarErro('Título do anúncio é obrigatório.', 400);
@@ -81,12 +81,11 @@ class AnuncioService {
       throw criarErro('categoriaId é obrigatório e deve ser válido.', 400);
     }
 
-    if (!permitirStatusOpcional && dados?.status === undefined) {
-      status = 'published';
-    }
-
     if (!STATUS_PERMITIDOS.includes(status)) {
-      throw criarErro('Status inválido. Valores permitidos: published, reserved, completed, cancelled.', 400);
+      throw criarErro(
+        'Status inválido. Valores permitidos: published, reserved, completed, cancelled.',
+        400
+      );
     }
 
     return {
@@ -102,14 +101,17 @@ class AnuncioService {
   }
 
   async cadastrarAnuncio(dados) {
+    const anuncioValido = this.validarDadosDoAnuncio(dados);
     const db = await lerDb();
-    const categoriaExiste = db.categorias.some((categoria) => categoria.id === Number(dados?.categoriaId));
+
+    const categoriaExiste = db.categorias.some(
+      (categoria) => categoria.id === anuncioValido.categoriaId
+    );
 
     if (!categoriaExiste) {
       throw criarErro('Categoria inexistente.', 400);
     }
 
-    const anuncioValido = this.validarDadosDoAnuncio(dados, { permitirStatusOpcional: true });
     const novoAnuncio = {
       id: gerarProximoId(db.anuncios),
       ...anuncioValido,
@@ -128,6 +130,7 @@ class AnuncioService {
       throw criarErro('ID do anúncio inválido.', 400);
     }
 
+    const anuncioAtualizado = this.validarDadosDoAnuncio(dados);
     const db = await lerDb();
     const anuncioIndex = db.anuncios.findIndex((anuncio) => anuncio.id === anuncioId);
 
@@ -136,14 +139,12 @@ class AnuncioService {
     }
 
     const categoriaExiste = db.categorias.some(
-      (categoria) => categoria.id === Number(dados?.categoriaId)
+      (categoria) => categoria.id === anuncioAtualizado.categoriaId
     );
 
     if (!categoriaExiste) {
       throw criarErro('Categoria inexistente.', 400);
     }
-
-    const anuncioAtualizado = this.validarDadosDoAnuncio(dados, { permitirStatusOpcional: false });
 
     db.anuncios[anuncioIndex] = {
       ...db.anuncios[anuncioIndex],
@@ -165,7 +166,10 @@ class AnuncioService {
     }
 
     if (!STATUS_PERMITIDOS.includes(status)) {
-      throw criarErro('Status inválido. Valores permitidos: published, reserved, completed, cancelled.', 400);
+      throw criarErro(
+        'Status inválido. Valores permitidos: published, reserved, completed, cancelled.',
+        400
+      );
     }
 
     const db = await lerDb();
