@@ -199,21 +199,6 @@ src/data/db.json
 
 A leitura e a gravação são feitas com `fs/promises` do Node.js. Por isso, categorias e anúncios continuam salvos após o servidor ser encerrado e iniciado novamente.
 
-## Testando no Google Chrome
-
-Requisições `GET` podem ser abertas diretamente pela barra de endereços do Chrome, por exemplo:
-
-```text
-http://localhost:3000/categorias
-http://localhost:3000/anuncios
-```
-
-Para testar `POST`, `PUT`, `PATCH` e `DELETE`, utilize o Console do Chrome com `fetch()`.
-
-O passo a passo e os comandos completos estão em:
-
-- [testes/testes-api-google-chrome.md](testes/testes-api-google-chrome.md)
-
 ## Organização com Git
 
 O fluxo previsto para o trabalho utiliza:
@@ -221,10 +206,3 @@ O fluxo previsto para o trabalho utiliza:
 - `main`: versão estável;
 - `develop`: integração das funcionalidades;
 - `feature/*`: desenvolvimento de funcionalidades e ajustes.
-
-## Projeto utilizado como referência
-
-O domínio do projeto Web anterior foi utilizado como referência para entidades, regras de negócio e comportamento esperado. A API desta disciplina foi reimplementada em Node.js + Express, de forma mais simples e compatível com o conteúdo apresentado em aula.
-
-- Backend anterior: https://github.com/eduardoribeiir/web-2025-2-tem-vaga-ai-ribeiro-backend
-- Frontend anterior: https://github.com/eduardoribeiir/web-2025-2-tem-vaga-ai-ribeiro-frontend
