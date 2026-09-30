@@ -1,5 +1,4 @@
 import express from 'express';
-import { pathToFileURL } from 'node:url';
 import categoriaRoutes from './routes/categoriaRoutes.js';
 import anuncioRoutes from './routes/anuncioRoutes.js';
 
@@ -27,17 +26,9 @@ app.use((erro, req, res, next) => {
   }
 
   console.error(erro);
-  res.status(500).json({ erro: 'Erro interno do servidor.' });
+  return res.status(500).json({ erro: 'Erro interno do servidor.' });
 });
 
-const ehArquivoPrincipal = process.argv[1]
-  ? import.meta.url === pathToFileURL(process.argv[1]).href
-  : false;
-
-if (ehArquivoPrincipal) {
-  app.listen(PORT, () => {
-    console.log(`Servidor rodando na porta ${PORT}`);
-  });
-}
-
-export default app;
+app.listen(PORT, () => {
+  console.log(`Servidor rodando na porta ${PORT}`);
+});
