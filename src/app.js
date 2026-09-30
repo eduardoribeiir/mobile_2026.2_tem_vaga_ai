@@ -3,7 +3,7 @@ import categoriaRoutes from './routes/categoriaRoutes.js';
 import anuncioRoutes from './routes/anuncioRoutes.js';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3001;
 
 app.use(express.json());
 

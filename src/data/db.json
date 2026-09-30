@@ -19,6 +19,22 @@
     {
       "id": 5,
       "nome": "Residencial"
+    },
+    {
+      "id": 6,
+      "nome": "República"
+    },
+    {
+      "id": 7,
+      "nome": "Ap"
+    },
+    {
+      "id": 8,
+      "nome": "Bar"
+    },
+    {
+      "id": 9,
+      "nome": "República Estudantil"
     }
   ],
   "anuncios": [
@@ -31,6 +47,28 @@
       "quartos": 1,
       "banheiros": 1,
       "categoriaId": 3,
+      "status": "published"
+    },
+    {
+      "id": 2,
+      "titulo": "Quarto próximo à UFC",
+      "descricao": "Quarto mobiliado próximo ao campus.",
+      "preco": 450,
+      "localizacao": "Centro, Quixadá",
+      "quartos": 1,
+      "banheiros": 1,
+      "categoriaId": 4,
+      "status": "published"
+    },
+    {
+      "id": 3,
+      "titulo": "Quarto próximo à UFC",
+      "descricao": "Quarto mobiliado próximo ao campus.",
+      "preco": 450,
+      "localizacao": "Centro, Quixadá",
+      "quartos": 1,
+      "banheiros": 1,
+      "categoriaId": 4,
       "status": "published"
     }
   ]

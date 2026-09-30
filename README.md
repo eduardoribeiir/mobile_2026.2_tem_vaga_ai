@@ -12,12 +12,6 @@ Aluno: Luiz Eduardo Paiva Ribeiro
 UFC - Campus Quixadá  
 Semestre 2026.2
 
-## Objetivo desta etapa
-
-Implementar a primeira versão do backend do sistema, com foco nas entidades **Categoria** e **Anuncio**, mantendo o projeto simples, organizado, persistente e compatível com os conteúdos apresentados em aula.
-
-Nesta etapa não são implementados frontend, React Native, autenticação, usuários, favoritos, comentários ou upload de imagens.
-
 ## Público-alvo
 
 Estudantes universitários e outras pessoas que procuram moradias para aluguel, principalmente quartos, kitnets, casas e apartamentos próximos à universidade.
