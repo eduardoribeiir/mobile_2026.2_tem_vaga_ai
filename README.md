@@ -9,8 +9,7 @@
 
 | Nome completo | Matrícula | Turma | Turno | GitHub |
 |---|---|---|---|---|
-| Luiz Eduardo Paiva Ribeiro | [PREENCHER] | [PREENCHER] | [PREENCHER] | [eduardoribeiir](https://github.com/eduardoribeiir) |
-| Integrante 2 (se houver) | [PREENCHER] | [PREENCHER] | [PREENCHER] | [PREENCHER] |
+| Luiz Eduardo Paiva Ribeiro | [516384] | [Mobile] | [Noite] | [eduardoribeiir](https://github.com/eduardoribeiir) |
 
 ## Descrição do projeto
 
