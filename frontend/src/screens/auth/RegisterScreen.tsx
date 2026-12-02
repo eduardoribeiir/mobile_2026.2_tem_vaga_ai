@@ -6,14 +6,13 @@ import { colors } from '../../theme';
 import Button from '../../components/Button';
 import Header from '../../components/Header';
 import Input from '../../components/Input';
-import Notice from '../../components/Notice';
 import { useAuth } from '../../contexts/AuthContext';
 import { isEmail, isTelefone, passwordIssues } from '../../utils/format';
 import { getErrorMessage } from '../../services/api';
 
 export default function RegisterScreen() {
   const nav = useNavigation<any>();
-  const { register, authError } = useAuth();
+  const { register } = useAuth();
   const [f, setF] = useState({ nome: '', email: '', telefone: '', senha: '', conf: '' });
   const [aceito, setAceito] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -50,7 +49,6 @@ export default function RegisterScreen() {
           <Text style={s.kicker}>É RÁPIDO E GRATUITO</Text>
           <Text style={s.title}>Vamos criar seu perfil</Text>
           <Text style={s.sub}>Seus dados ajudam a tornar a comunidade mais segura para todos.</Text>
-          {authError ? <Notice text={authError} /> : null}
           <Input label="Nome completo" icon="person-outline" placeholder="Como você quer ser chamado?" value={f.nome} onChangeText={set('nome')} autoCapitalize="words" error={errs.nome} />
           <Input label="E-mail universitário ou pessoal" icon="mail-outline" placeholder="voce@email.com" value={f.email} onChangeText={set('email')} keyboardType="email-address" error={errs.email} />
           <Input label="Telefone / WhatsApp para contato" icon="call-outline" placeholder="(88) 99999-9999" value={f.telefone} onChangeText={set('telefone')} keyboardType="phone-pad" error={errs.telefone} />

@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import authRoutes from './routes/authRoutes.js';
 import categoriaRoutes from './routes/categoriaRoutes.js';
 import anuncioRoutes from './routes/anuncioRoutes.js';
+import favoritoRoutes from './routes/favoritoRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -19,6 +20,7 @@ app.get('/', (req, res) => {
 app.use('/auth', authRoutes);
 app.use('/categorias', categoriaRoutes);
 app.use('/anuncios', anuncioRoutes);
+app.use('/favoritos', favoritoRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ erro: 'Rota não encontrada.' });

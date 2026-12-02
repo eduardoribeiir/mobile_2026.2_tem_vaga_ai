@@ -24,6 +24,10 @@ export interface Anuncio {
   categoriaId: number;
   fotos?: string[];
   telefone?: string;
+  regras?: string[];
+  outrasRegras?: string;
+  comodidades?: string[];
+  moradores?: number | null;
 }
 
 export type AnuncioInput = Omit<Anuncio, 'id' | 'status' | 'telefone'> & { status?: Status };

@@ -1,5 +1,5 @@
 import { lerDb, salvarDb } from '../data/database.js';
-import { gerarProximoId } from '../utils/gerarId.js';
+import { gerarProximoId, preservarSequencia } from '../utils/gerarId.js';
 
 function criarErro(mensagem, statusCode) {
   const erro = new Error(mensagem);
@@ -47,7 +47,7 @@ class CategoriaService {
     }
 
     const novaCategoria = {
-      id: gerarProximoId(db.categorias),
+      id: gerarProximoId(db, 'categorias'),
       nome,
     };
 
@@ -115,6 +115,7 @@ class CategoriaService {
       );
     }
 
+    preservarSequencia(db, 'categorias');
     db.categorias.splice(categoriaIndex, 1);
     await salvarDb(db);
   }

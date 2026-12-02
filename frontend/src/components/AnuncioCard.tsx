@@ -1,9 +1,10 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow } from '../theme';
 import { Anuncio, STATUS_LABEL } from '../types';
 import { formatPreco } from '../utils/format';
+import AdCover from './AdCover';
 
 interface Props {
   anuncio: Anuncio;
@@ -18,18 +19,13 @@ export default function AnuncioCard({ anuncio: a, categoria, favorito, onPress, 
   return (
     <Pressable onPress={onPress} style={s.card}>
       <View style={s.photo}>
-        {a.fotos?.[0] ? <Image source={{ uri: a.fotos[0] }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : (
-          <>
-            <Ionicons name="home" size={46} color={colors.sandDark} />
-            {categoria ? <Text style={s.cat}>{categoria}</Text> : null}
-          </>
-        )}
+        <AdCover uri={a.fotos?.[0]} iconSize={46} category={categoria} />
         <View style={[s.pill, !disponivel && { backgroundColor: 'rgba(78,46,39,0.85)' }]}>
           {disponivel ? <View style={s.dot} /> : null}
           <Text style={s.pillTxt}>{disponivel ? 'Disponível agora' : STATUS_LABEL[a.status]}</Text>
         </View>
         {onToggleFav ? (
-          <Pressable style={s.heart} onPress={onToggleFav} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'} style={s.heart} onPress={onToggleFav} hitSlop={8}>
             <Ionicons name={favorito ? 'heart' : 'heart-outline'} size={20} color={favorito ? colors.danger : colors.text} />
           </Pressable>
         ) : null}
@@ -59,7 +55,6 @@ export default function AnuncioCard({ anuncio: a, categoria, favorito, onPress, 
 const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: radius.lg, marginBottom: 18, overflow: 'hidden', ...shadow },
   photo: { height: 140, backgroundColor: colors.sand, alignItems: 'center', justifyContent: 'center' },
-  cat: { marginTop: 4, color: colors.muted, fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
   pill: {
     position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', alignItems: 'center',
     backgroundColor: 'rgba(30,20,16,0.78)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill,

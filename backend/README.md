@@ -25,6 +25,7 @@ Estudantes universitários e outras pessoas que procuram moradias para aluguel, 
 - atualizar perfil e trocar senha autenticadamente;
 - alterar o status de um anúncio;
 - filtrar anúncios por categoria;
+- salvar e listar anúncios favoritos por usuário;
 - relacionar cada anúncio a uma categoria;
 - impedir a exclusão de categorias que possuem anúncios associados;
 - manter os dados salvos mesmo após reiniciar o servidor.
@@ -57,7 +58,7 @@ Regras:
 
 ### Usuário
 
-Campos: `id`, `nome`, `email`, `passwordHash` e `telefone` com DDD. O hash e as sessões nunca são incluídos nas respostas públicas.
+Campos: `id`, `nome`, `email`, `passwordHash`, `telefone` com DDD e `favoritos` (lista interna opcional de IDs de anúncios). O hash, os favoritos e as sessões nunca são incluídos nas respostas públicas do usuário.
 
 ### Anuncio
 
@@ -74,6 +75,10 @@ Campos:
 - `status`
 - `categoriaId`
 - `fotos` (opcional; até 3 data URLs JPEG, PNG ou WebP de até 1 MB cada)
+- `regras` (opcional; array das opções de regras da casa, sem duplicatas)
+- `outrasRegras` (opcional; texto com até 1000 caracteres)
+- `comodidades` (opcional; array sem duplicatas)
+- `moradores` (opcional; quantidade atual, inteiro não negativo ou `null`)
 - `ownerId` (interno; preenchido a partir da sessão autenticada)
 
 Relacionamento:
@@ -164,8 +169,15 @@ npm run dev
 | PUT | `/anuncios/:id` | Atualiza anúncio próprio |
 | PATCH | `/anuncios/:id/status` | Atualiza status de anúncio próprio |
 | DELETE | `/anuncios/:id` | Remove anúncio próprio |
+| GET | `/favoritos` | Lista os anúncios salvos da conta autenticada |
+| PUT | `/favoritos/:id` | Salva o anúncio para a conta autenticada |
+| DELETE | `/favoritos/:id` | Remove o anúncio dos salvos |
 
 As rotas autenticadas exigem `Authorization: Bearer <token>`. O cadastro exige nome, e-mail válido, telefone brasileiro com DDD (10 ou 11 dígitos) e senha com ao menos 8 caracteres, uma letra maiúscula e um número. O telefone atual do proprietário é retornado publicamente nos anúncios. Recuperação de senha por e-mail não está implementada.
+
+As três rotas de favoritos são autenticadas. `PUT` e `DELETE` não exigem corpo e são idempotentes; `PUT` retorna o anúncio e rejeita IDs inexistentes. Usuários antigos sem a lista começam com favoritos vazios. Excluir um anúncio remove suas referências dos favoritos de todas as contas.
+
+As alterações de categorias ainda não exigem autenticação ou autorização administrativa. Não exponha esta API à internet: antes de uma implantação real, adicione controle de acesso, limitação de tentativas de login e HTTPS.
 
 ## Exemplos de dados
 
@@ -193,6 +205,7 @@ As rotas autenticadas exigem `Authorization: Bearer <token>`. O cadastro exige n
 ```
 
 Caso `status` não seja informado no cadastro, a API utiliza `published`.
+As regras aceitas são `Não fumar`, `Proibido som após as 21h`, `Proibido festas`, `Não são permitidos animais`, `Manter áreas comuns limpas`, `Respeitar os horários de silêncio`, `Não receber visitas sem autorização` e `Outras regras`. O texto livre é independente da seleção. As comodidades aceitas são `Mobiliado`, `Wi-Fi`, `Lavanderia` e `Garagem`. No `PUT`, os campos obrigatórios devem ser enviados; `status`, `fotos`, `regras`, `outrasRegras`, `comodidades` e `moradores` são preservados quando omitidos. `regras: []`, `outrasRegras: ""`, `comodidades: []` e `moradores: null` limpam os respectivos valores. Anúncios antigos retornam comodidades vazias e moradores não informados (`null`).
 
 ## Status dos anúncios
 
@@ -222,6 +235,8 @@ src/data/db.json
 ```
 
 A leitura e a gravação são feitas com `fs/promises` do Node.js. O arquivo local `db.json` não é versionado; quando não existe, é criado a partir de `db.example.json`, com categorias e sem contas ou anúncios. As escritas são serializadas no processo e usam substituição atômica do arquivo. Por isso, categorias, anúncios, fotos, usuários e sessões continuam salvos após o servidor ser encerrado e iniciado novamente. Execute apenas uma instância da API por arquivo JSON; armazenamento de imagens e dados em produção exige uma solução apropriada.
+
+O campo interno `sequencias` guarda os últimos IDs atribuídos por coleção para evitar reutilizá-los após exclusões. Bases antigas sem esse campo continuam funcionando: a sequência começa a partir do maior ID existente. IDs excluídos antes desta atualização não podem ser identificados retroativamente. Campos de coleção presentes em formato inválido são rejeitados, em vez de substituídos por listas vazias.
 
 ## Organização com Git
 

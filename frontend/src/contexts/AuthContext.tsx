@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Perfil } from '../types';
@@ -31,41 +32,72 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const generation = useRef(0);
+  const restoring = useRef<{ generation: number; promise: Promise<void> } | null>(null);
+  const authenticating = useRef(false);
 
-  useEffect(() => {
-    let active = true;
-    const restoreSession = async () => {
+  const restoreSession = useCallback((): Promise<void> => {
+    if (authenticating.current) return Promise.resolve();
+    if (restoring.current) {
+      const pending = restoring.current;
+      return pending.generation === generation.current
+        ? pending.promise
+        : pending.promise.then(() => restoreSession());
+    }
+    const current = generation.current;
+    const operation = (async () => {
       try {
         const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
+        if (generation.current !== current) return;
         if (!token) {
           await AsyncStorage.removeItem(PROFILE_KEY);
+          if (generation.current === current) setAuthError(null);
           return;
         }
 
         try {
           const currentProfile = await getCurrentProfile();
-          if (!active) return;
-          setPerfil(currentProfile);
+          if (generation.current !== current) return;
           await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(currentProfile));
+          if (generation.current !== current) return;
+          setPerfil(currentProfile);
+          setAuthError(null);
         } catch (error) {
+          if (generation.current !== current) return;
           if (axios.isAxiosError(error) && error.response?.status === 401) {
             await AsyncStorage.multiRemove([PROFILE_KEY, AUTH_TOKEN_KEY]);
-          } else if (active) {
+            if (generation.current === current) setAuthError(null);
+          } else {
             setAuthError(getErrorMessage(error));
           }
         }
       } catch (error) {
-        if (active) setAuthError(getErrorMessage(error));
+        if (generation.current === current) setAuthError(getErrorMessage(error));
       } finally {
-        if (active) setLoading(false);
+        if (generation.current === current) setLoading(false);
       }
-    };
+    })();
+    restoring.current = { generation: current, promise: operation };
+    void operation.finally(() => {
+      if (restoring.current?.promise === operation) restoring.current = null;
+    });
+    return operation;
+  }, []);
 
+  useEffect(() => {
     void restoreSession();
     return () => {
-      active = false;
+      generation.current += 1;
     };
-  }, []);
+  }, [restoreSession]);
+
+  useEffect(() => {
+    if (!authError || perfil) return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void restoreSession();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [authError, perfil, restoreSession]);
 
   const persistSession = useCallback(async (p: Perfil, token: string) => {
     await AsyncStorage.multiSet([
@@ -77,13 +109,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (email: string, senha: string) => {
-    const result = await loginAccount(email, senha);
-    await persistSession(result.usuario, result.token);
+    generation.current += 1;
+    authenticating.current = true;
+    try {
+      await restoring.current?.promise;
+      const result = await loginAccount(email, senha);
+      await persistSession(result.usuario, result.token);
+    } finally {
+      authenticating.current = false;
+    }
   }, [persistSession]);
 
   const register = useCallback(async (nome: string, email: string, senha: string, telefone: string) => {
-    const result = await registerAccount(nome, email, senha, telefone);
-    await persistSession(result.usuario, result.token);
+    generation.current += 1;
+    authenticating.current = true;
+    try {
+      await restoring.current?.promise;
+      const result = await registerAccount(nome, email, senha, telefone);
+      await persistSession(result.usuario, result.token);
+    } finally {
+      authenticating.current = false;
+    }
   }, [persistSession]);
 
   const updatePerfil = useCallback(async (p: Perfil) => {
@@ -93,7 +139,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    generation.current += 1;
     try {
+      await restoring.current?.promise;
       await logoutAccount();
     } finally {
       setPerfil(null);

@@ -41,8 +41,9 @@ async function criarHashSenha(senha) {
 
 async function verificarSenha(senha, passwordHash) {
   if (typeof senha !== 'string' || typeof passwordHash !== 'string') return false;
-  const [algoritmo, salt, hashHex] = String(passwordHash).split('$');
-  if (algoritmo !== 'scrypt' || !salt || !hashHex) return false;
+  const [algoritmo, salt, hashHex, extra] = passwordHash.split('$');
+  if (algoritmo !== 'scrypt' || !/^[a-f0-9]{32}$/i.test(salt ?? '') ||
+      !/^[a-f0-9]{128}$/i.test(hashHex ?? '') || extra !== undefined) return false;
 
   const hashArmazenado = Buffer.from(hashHex, 'hex');
   const hashRecebido = await scrypt(senha, salt, hashArmazenado.length);
@@ -93,7 +94,7 @@ class AuthService {
     }
 
     const usuario = {
-      id: gerarProximoId(db.usuarios),
+      id: gerarProximoId(db, 'usuarios'),
       nome,
       email,
       telefone,

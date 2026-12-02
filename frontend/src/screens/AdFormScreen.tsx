@@ -15,6 +15,18 @@ import { createAnuncio, updateAnuncio } from '../services/anuncios';
 import { getErrorMessage } from '../services/api';
 import { Anuncio, STATUS_LABEL, Status } from '../types';
 
+const REGRAS_DA_CASA = [
+  'Não fumar',
+  'Proibido som após as 21h',
+  'Proibido festas',
+  'Não são permitidos animais',
+  'Manter áreas comuns limpas',
+  'Respeitar os horários de silêncio',
+  'Não receber visitas sem autorização',
+  'Outras regras',
+];
+const COMODIDADES = ['Mobiliado', 'Wi-Fi', 'Lavanderia', 'Garagem'];
+
 /** Criar (sem params) ou editar (params.anuncio) um anúncio — campos conforme o contrato real da API. */
 export default function AdFormScreen() {
   const nav = useNavigation<any>();
@@ -27,11 +39,15 @@ export default function AdFormScreen() {
     localizacao: edit?.localizacao ?? '',
     quartos: edit ? String(edit.quartos) : '1',
     banheiros: edit ? String(edit.banheiros) : '1',
+    moradores: edit?.moradores != null ? String(edit.moradores) : '',
     descricao: edit?.descricao ?? '',
+    outrasRegras: edit?.outrasRegras ?? '',
   });
   const [categoriaId, setCategoriaId] = useState<number | undefined>(edit?.categoriaId);
   const [status, setStatus] = useState<Status>(edit?.status ?? 'published');
   const [fotos, setFotos] = useState<string[]>(edit?.fotos ?? []);
+  const [regras, setRegras] = useState<string[]>(edit?.regras ?? []);
+  const [comodidades, setComodidades] = useState<string[]>(edit?.comodidades ?? []);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [selecting, setSelecting] = useState(false);
@@ -84,7 +100,9 @@ export default function AdFormScreen() {
     if (!f.localizacao.trim()) e.localizacao = 'Informe bairro e cidade.';
     if (f.quartos === '') e.quartos = 'Informe a quantidade.';
     if (f.banheiros === '') e.banheiros = 'Informe a quantidade.';
+    if (f.moradores !== '' && !Number.isSafeInteger(Number(f.moradores))) e.moradores = 'Informe uma quantidade válida.';
     if (!f.descricao.trim()) e.descricao = 'Descreva a vaga.';
+    if (f.outrasRegras.trim().length > 1000) e.outrasRegras = 'Use no máximo 1000 caracteres.';
     setErrs(e);
     if (Object.keys(e).length) return;
 
@@ -95,8 +113,12 @@ export default function AdFormScreen() {
       localizacao: f.localizacao.trim(),
       quartos: Number(f.quartos),
       banheiros: Number(f.banheiros),
+      moradores: f.moradores === '' ? null : Number(f.moradores),
       categoriaId: categoriaId as number,
       fotos,
+      regras,
+      comodidades,
+      outrasRegras: f.outrasRegras.trim(),
       ...(edit ? { status } : {}),
     };
     setBusy(true);
@@ -144,6 +166,19 @@ export default function AdFormScreen() {
             <View style={{ flex: 1 }}><Input label="Quartos" icon="bed-outline" value={f.quartos} onChangeText={(t) => set('quartos')(int(t))} keyboardType="number-pad" error={errs.quartos} /></View>
             <View style={{ flex: 1 }}><Input label="Banheiros" icon="water-outline" value={f.banheiros} onChangeText={(t) => set('banheiros')(int(t))} keyboardType="number-pad" error={errs.banheiros} /></View>
           </View>
+          <Input label="Moradores atuais (opcional)" icon="people-outline" placeholder="Ex.: 3" value={f.moradores} onChangeText={(t) => set('moradores')(int(t))} keyboardType="number-pad" error={errs.moradores} />
+          <Text style={s.label}>Comodidades</Text>
+          <View style={s.chips}>
+            {COMODIDADES.map((comodidade) => (
+              <Chip
+                key={comodidade}
+                label={comodidade}
+                checkbox
+                selected={comodidades.includes(comodidade)}
+                onPress={() => setComodidades((atuais) => atuais.includes(comodidade) ? atuais.filter((item) => item !== comodidade) : [...atuais, comodidade])}
+              />
+            ))}
+          </View>
           <Notice tone="info" text="CEP, rua, número e complemento ainda não existem na API; a localização é um único campo de texto." />
 
           {edit ? (
@@ -174,6 +209,19 @@ export default function AdFormScreen() {
           </View>
 
           <Input label="Descrição" placeholder="Conte como é o espaço, quem já mora lá e o que torna essa vaga especial..." value={f.descricao} onChangeText={set('descricao')} multiline autoCapitalize="sentences" error={errs.descricao} />
+          <Text style={s.label}>Regras da casa</Text>
+          <View style={s.chips}>
+            {REGRAS_DA_CASA.map((regra) => (
+              <Chip
+                key={regra}
+                label={regra}
+                checkbox
+                selected={regras.includes(regra)}
+                onPress={() => setRegras((atuais) => atuais.includes(regra) ? atuais.filter((item) => item !== regra) : [...atuais, regra])}
+              />
+            ))}
+          </View>
+          <Input label="Outras regras" placeholder="Descreva outras condições, se necessário." value={f.outrasRegras} onChangeText={set('outrasRegras')} multiline maxLength={1000} autoCapitalize="sentences" error={errs.outrasRegras} />
           <Button title={edit ? 'Salvar alterações' : 'Publicar anúncio'} onPress={submit} loading={busy} disabled={selecting} />
         </ScrollView>
       </KeyboardAvoidingView>

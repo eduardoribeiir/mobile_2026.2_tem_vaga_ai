@@ -18,12 +18,20 @@ function enfileirar(operacao) {
 }
 
 function normalizarDb(dados) {
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
+    throw new Error('O arquivo de dados deve conter um objeto JSON.');
+  }
+  for (const chave of ['categorias', 'anuncios', 'usuarios', 'sessoes']) {
+    if (dados[chave] !== undefined && !Array.isArray(dados[chave])) {
+      throw new Error(`O campo ${chave} do arquivo de dados deve ser uma lista.`);
+    }
+  }
   return {
     ...dados,
-    categorias: Array.isArray(dados.categorias) ? dados.categorias : [],
-    anuncios: Array.isArray(dados.anuncios) ? dados.anuncios : [],
-    usuarios: Array.isArray(dados.usuarios) ? dados.usuarios : [],
-    sessoes: Array.isArray(dados.sessoes) ? dados.sessoes : [],
+    categorias: dados.categorias ?? [],
+    anuncios: dados.anuncios ?? [],
+    usuarios: dados.usuarios ?? [],
+    sessoes: dados.sessoes ?? [],
   };
 }
 

@@ -20,8 +20,10 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (!config.headers.Authorization) {
+    const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) config.headers.Authorization = `Bearer ${token}`;
+  }
   return config;
 });
 
@@ -37,6 +39,10 @@ export function getErrorMessage(e: unknown): string {
       (e.config?.url?.startsWith('/auth/') && e.response.data?.erro === 'Rota não encontrada.')
     )) {
       return `A API em ${API_URL} não possui autenticação. Inicie o backend atualizado deste projeto e reinicie o Expo.`;
+    }
+    if (e.response.status === 404 && e.config?.url?.startsWith('/favoritos') &&
+        e.response.data?.erro === 'Rota não encontrada.') {
+      return `A API em ${API_URL} não possui favoritos. Inicie o backend atualizado deste projeto.`;
     }
     const d: any = e.response.data;
     const msg =
