@@ -3,7 +3,6 @@
 **Disciplina:** Programação para Dispositivos Móveis<br>
 **Período:** 2026.2<br>
 **Projeto:** Tem Vaga Aí?<br>
-**Equipe:** [PREENCHER]<br>
 **Professor:** Nator Junior Carvalho da Costa<br>
 **Instituição:** UFC – Campus Quixadá
 
