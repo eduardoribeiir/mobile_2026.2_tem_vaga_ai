@@ -45,3 +45,19 @@ test('an empty existing database reports an error without overwriting it', async
   await assert.rejects(lerDb(), /arquivo de dados está vazio/);
   assert.equal(await fs.readFile(dbFile, 'utf8'), '');
 });
+
+test('invalid collections are rejected without overwriting existing data', async () => {
+  for (const invalid of [{ usuarios: null }, { anuncios: {} }, []]) {
+    const original = JSON.stringify(invalid);
+    await fs.writeFile(dbFile, original);
+    await assert.rejects(lerDb(), /arquivo de dados/);
+    assert.equal(await fs.readFile(dbFile, 'utf8'), original);
+  }
+});
+
+test('legacy databases without newer collections remain readable', async () => {
+  await fs.writeFile(dbFile, JSON.stringify({ categorias: [], anuncios: [] }));
+  const db = await lerDb();
+  assert.deepEqual(db.usuarios, []);
+  assert.deepEqual(db.sessoes, []);
+});

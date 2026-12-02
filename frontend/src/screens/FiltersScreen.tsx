@@ -59,7 +59,6 @@ export default function FiltersScreen() {
           ))}
         </View>
 
-        <Notice tone="info" text="A busca por bairro é feita na tela inicial. Filtros por bairro cadastrado, comodidades e distância dependem de campos que a API ainda não possui." />
         <Button title="Aplicar filtros" onPress={apply} />
         <Button title="Limpar filtros" variant="ghost" onPress={clear} style={{ marginTop: 6 }} />
       </ScrollView>

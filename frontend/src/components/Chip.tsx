@@ -3,9 +3,9 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 
-export default function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
+export default function Chip({ label, selected, onPress, checkbox }: { label: string; selected?: boolean; onPress?: () => void; checkbox?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, selected && s.on]}>
+    <Pressable onPress={onPress} accessibilityRole={checkbox ? 'checkbox' : 'button'} accessibilityState={checkbox ? { checked: !!selected } : { selected: !!selected }} style={[s.chip, selected && s.on]}>
       {selected ? <Ionicons name="checkmark" size={14} color={colors.primary} style={{ marginRight: 4 }} /> : null}
       <Text style={[s.txt, selected && { color: colors.primary, fontWeight: '700' }]}>{label}</Text>
     </Pressable>

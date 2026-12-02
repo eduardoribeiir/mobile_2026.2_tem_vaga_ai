@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadow } from '../theme';
 import ActionSheet, { SheetOption } from '../components/ActionSheet';
+import AdCover from '../components/AdCover';
 import Header from '../components/Header';
 import StateView from '../components/StateView';
 import { useAnuncios } from '../hooks/useAnuncios';
@@ -28,6 +29,7 @@ export default function MyAdsScreen() {
     try {
       await updateStatus(a.id, st);
       setData((cur) => cur.map((x) => (x.id === a.id ? { ...x, status: st } : x)));
+      await reload();
     } catch (e) {
       Alert.alert('Não foi possível alterar o status', getErrorMessage(e));
     }
@@ -42,6 +44,7 @@ export default function MyAdsScreen() {
           try {
             await deleteAnuncio(a.id);
             setData((cur) => cur.filter((x) => x.id !== a.id));
+            await reload();
           } catch (e) {
             Alert.alert('Não foi possível excluir', getErrorMessage(e));
           }
@@ -78,22 +81,22 @@ export default function MyAdsScreen() {
             </View>
           }
           renderItem={({ item: a }) => (
-            <Pressable style={s.card} onPress={() => nav.navigate('Detail', { id: a.id })}>
-              <View style={s.thumb}><Ionicons name="home" size={30} color={colors.sandDark} /></View>
+            <Pressable style={s.card} onPress={() => nav.navigate('Detail', { id: a.id, meuAnuncio: true })}>
+              <View style={s.thumb}><AdCover uri={a.fotos?.[0]} iconSize={30} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={[s.st, { color: STATUS_COLOR[a.status] }]}>● {STATUS_LABEL[a.status].toUpperCase()}</Text>
                 <Text style={s.title} numberOfLines={1}>{a.titulo}</Text>
                 <Text style={s.loc} numberOfLines={1}>{a.localizacao}</Text>
                 <Text style={s.price}>{formatPreco(a.preco)}/mês</Text>
               </View>
-              <TouchableOpacity onPress={() => setMenu(a)} hitSlop={10} style={{ alignSelf: 'flex-start' }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Opções do anúncio ${a.titulo}`} onPress={() => setMenu(a)} hitSlop={10} style={{ alignSelf: 'flex-start' }}>
                 <Ionicons name="ellipsis-horizontal" size={22} color={colors.muted} />
               </TouchableOpacity>
             </Pressable>
           )}
         />
       </StateView>
-      <TouchableOpacity style={[s.fab, { bottom: 24 + Math.min(insets.bottom, 0) }]} onPress={() => nav.navigate('AdForm')}>
+      <TouchableOpacity style={[s.fab, { bottom: 24 + insets.bottom }]} onPress={() => nav.navigate('AdForm')}>
         <Ionicons name="add" size={22} color="#fff" />
         <Text style={s.fabTxt}>Nova vaga</Text>
       </TouchableOpacity>
@@ -105,7 +108,7 @@ export default function MyAdsScreen() {
 
 const s = StyleSheet.create({
   card: { flexDirection: 'row', gap: 12, backgroundColor: '#fff', borderRadius: radius.lg, padding: 12, marginBottom: 14, ...shadow },
-  thumb: { width: 86, height: 86, borderRadius: radius.md, backgroundColor: colors.sand, alignItems: 'center', justifyContent: 'center' },
+  thumb: { width: 86, height: 86, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.sand, alignItems: 'center', justifyContent: 'center' },
   st: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5 },
   title: { fontSize: 15, color: colors.text, marginTop: 3 },
   loc: { fontSize: 12, color: colors.muted, marginTop: 2 },

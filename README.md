@@ -35,14 +35,16 @@ Maria passa no vestibular e se muda para **Quixadá** para estudar na UFC. Ela p
 | Filtrar por categoria (tipo de moradia) | **Implementada e integrada à API** (`?categoriaId=`) |
 | Busca por bairro/título, preço máximo, mínimo de quartos | Implementada **no app** (filtragem local sobre a lista retornada pela API) |
 | Listar categorias nos filtros e formulários | **Implementada e integrada à API** |
-| Favoritos | Implementada **localmente** (AsyncStorage); sem suporte na API |
+| Favoritos | **Integrados à API**, salvos por conta |
 | Cadastro, login e sessão | **Integrados à API**; senhas armazenadas com hash e sessão autenticada |
 | Perfil e alteração de senha | **Integrados à API**; alteração exige a senha atual |
-| Meus anúncios | **Integrado à API**; mostra e altera apenas anúncios do usuário autenticado |
+| Meus anúncios | **Integrado à API**; permite editar e excluir anúncios próprios no menu ou nos detalhes |
 | Recuperação de senha | Interface pronta; **pendente** (necessita serviço de envio de e-mail) |
 | Fotos dos anúncios | **Integradas à API**, até 3 imagens por anúncio |
+| Regras da casa | **Integradas à API**, com seleção múltipla e texto adicional |
 | Contato por WhatsApp | **Integrado**; usa o telefone informado pelo anunciante |
-| Endereço estruturado (CEP, rua, número), comodidades, regras da casa, nº de moradores | **Planejada** (campos inexistentes na API) |
+| Comodidades e número de moradores atuais | **Integrados à API** |
+| Endereço estruturado (CEP, rua, número) | **Planejado** (campos inexistentes na API) |
 
 ### Benefícios
 - **Estudantes:** busca centralizada, comparação rápida, informações essenciais visíveis nos cartões e lista de favoritos.
@@ -82,7 +84,7 @@ backend/src/
 ### Entidades
 **Categoria** — `id`, `nome` (obrigatório, não vazio, sem duplicidade ignorando maiúsculas/minúsculas).<br>
 **Usuário** — `id`, `nome`, `email`, hash de senha e telefone com DDD. O backend nunca retorna o hash de senha; a senha é derivada com `scrypt`.<br>
-**Anúncio** — `id`, `titulo`, `descricao`, `preco`, `localizacao`, `quartos`, `banheiros`, `status`, `categoriaId`, fotos e proprietário interno. Cada anúncio autenticado pertence ao usuário que o criou; o telefone público acompanha o telefone atual do proprietário.
+**Anúncio** — `id`, `titulo`, `descricao`, `preco`, `localizacao`, `quartos`, `banheiros`, `moradores`, `comodidades`, `status`, `categoriaId`, `fotos`, `regras`, `outrasRegras` e proprietário interno. Cada anúncio autenticado pertence ao usuário que o criou; o telefone público acompanha o telefone atual do proprietário.
 
 ### Endpoints
 | Método | Rota | Finalidade |
@@ -106,10 +108,16 @@ backend/src/
 | PUT | `/anuncios/:id` | Atualiza anúncio próprio |
 | PATCH | `/anuncios/:id/status` | Atualiza o status de anúncio próprio |
 | DELETE | `/anuncios/:id` | Remove anúncio próprio |
+| GET | `/favoritos` | Lista anúncios salvos da conta autenticada |
+| PUT | `/favoritos/:id` | Salva um anúncio para a conta autenticada |
+| DELETE | `/favoritos/:id` | Remove um anúncio dos salvos |
 
 As rotas autenticadas recebem `Authorization: Bearer <token>`. O token tem validade de 30 dias; somente seu hash é persistido. Senhas exigem 8 caracteres, uma letra maiúscula e um número.
 O cadastro também exige telefone brasileiro com DDD (10 ou 11 dígitos), que será divulgado nos anúncios. Contas antigas sem telefone podem atualizá-lo em Informações pessoais.
+Favoritos são gravados por usuário no `db.json`; as operações PUT e DELETE são idempotentes e não exigem corpo. A exclusão de um anúncio remove suas referências dos favoritos.
 Fotos são opcionais, armazenadas no JSON como data URLs JPEG, PNG ou WebP: até 3 fotos de 1 MB cada. O app reduz as imagens antes do envio; a persistência em JSON é destinada a testes, não a produção.
+`regras` é um array opcional, sem duplicatas, com as opções exibidas no formulário; `outrasRegras` é um texto opcional de até 1000 caracteres. Ambos podem ser usados separadamente. Ao editar pela API, omitir esses campos preserva seus valores; enviar `[]` ou `""` os limpa. Anúncios antigos sem esses campos continuam disponíveis.
+`comodidades` é um array opcional, sem duplicatas, com `Mobiliado`, `Wi-Fi`, `Lavanderia` e `Garagem`. `moradores` é a quantidade atual de moradores, um inteiro não negativo ou `null` quando não informado. No `PUT`, omitir esses campos preserva seus valores; `[]` e `null` os limpam. Anúncios antigos retornam lista vazia e moradores não informados.
 
 ### Exemplos de requisição (de `testes.http`)
 ```http
@@ -124,7 +132,11 @@ Content-Type: application/json
   "localizacao": "Centro, Quixadá",
   "quartos": 1,
   "banheiros": 1,
-  "categoriaId": 4
+  "categoriaId": 4,
+  "moradores": 3,
+  "comodidades": ["Mobiliado", "Wi-Fi"],
+  "regras": ["Não fumar", "Manter áreas comuns limpas"],
+  "outrasRegras": "Organizar a cozinha depois do uso."
 }
 ```
 ```http
@@ -140,6 +152,8 @@ Na criação, a API responde HTTP `201` com o anúncio criado, incluindo `id`, `
 - Nome de categoria obrigatório, não vazio e único (sem diferenciar maiúsculas/minúsculas).
 - `status` aceito: `published`, `reserved`, `completed`, `cancelled`; se omitido na criação, usa `published`.
 - Categoria com anúncios associados não pode ser excluída. O app permite listar e selecionar categorias; a administração de categorias está disponível apenas na API.
+
+**Segurança:** a API é para desenvolvimento: as rotas de alteração de categorias ainda não têm controle de administrador, não há limitação de tentativas de login e o acesso LAN padrão usa HTTP. O token do app é guardado em AsyncStorage. Não exponha esta configuração à internet ou a redes não confiáveis; uma implantação real precisa de HTTPS, armazenamento seguro e autorização administrativa.
 
 ### Códigos HTTP
 `200` sucesso · `201` criado · `204` exclusão sem conteúdo · `400` dados inválidos · `404` não encontrado · `409` conflito de regra de negócio · `500` erro interno.
@@ -184,7 +198,7 @@ Login · Cadastro · Recuperação de senha (e-mail, código, nova senha) · Bus
 Cadastro/login, sessão autenticada, perfil, alteração de senha; listagem, detalhe, criação, edição, exclusão e mudança de status de anúncios próprios; listagem de categorias; filtro `categoriaId`; tratamento de erros de conexão/HTTP e estados de carregamento/vazio.
 
 ### Pendente (sem suporte na API)
-Recuperação de senha por e-mail, favoritos por usuário, endereço estruturado, comodidades, regras da casa e nº de moradores. Favoritos permanecem locais neste momento.
+Recuperação de senha por e-mail, endereço estruturado e filtros por comodidades.
 
 ### Protótipo
 As telas de referência estão em [`docs/prototipo/`](./docs/prototipo):

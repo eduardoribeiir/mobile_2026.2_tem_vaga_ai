@@ -1,7 +1,18 @@
 import { lerDb, salvarDb } from '../data/database.js';
-import { gerarProximoId } from '../utils/gerarId.js';
+import { gerarProximoId, preservarSequencia } from '../utils/gerarId.js';
 
 const STATUS_PERMITIDOS = ['published', 'reserved', 'completed', 'cancelled'];
+const COMODIDADES_PERMITIDAS = ['Mobiliado', 'Wi-Fi', 'Lavanderia', 'Garagem'];
+const REGRAS_PERMITIDAS = [
+  'Não fumar',
+  'Proibido som após as 21h',
+  'Proibido festas',
+  'Não são permitidos animais',
+  'Manter áreas comuns limpas',
+  'Respeitar os horários de silêncio',
+  'Não receber visitas sem autorização',
+  'Outras regras',
+];
 
 function criarErro(mensagem, statusCode) {
   const erro = new Error(mensagem);
@@ -9,10 +20,77 @@ function criarErro(mensagem, statusCode) {
   return erro;
 }
 
+function numeroInformado(valor) {
+  if (typeof valor === 'number' || (typeof valor === 'string' && valor.trim() !== '')) {
+    return Number(valor);
+  }
+  return NaN;
+}
+
+function favoritosDoUsuario(db, usuarioId) {
+  const usuario = db.usuarios.find((item) => item.id === usuarioId);
+  if (!usuario) throw criarErro('Sessão inválida ou expirada.', 401);
+  const favoritos = usuario.favoritos === undefined ? [] : usuario.favoritos;
+  if (!Array.isArray(favoritos) || !favoritos.every((id) => Number.isSafeInteger(id) && id > 0) ||
+      new Set(favoritos).size !== favoritos.length) {
+    throw new Error('Lista de favoritos inválida no arquivo de dados.');
+  }
+  return { usuario, favoritos };
+}
+
+function validarIdAnuncio(id) {
+  const anuncioId = Number(id);
+  if (!Number.isSafeInteger(anuncioId) || anuncioId <= 0) {
+    throw criarErro('ID do anúncio inválido.', 400);
+  }
+  return anuncioId;
+}
+
 function anuncioPublico(anuncio, db) {
   const { ownerId, ...dadosPublicos } = anuncio;
   const telefone = db.usuarios.find((usuario) => usuario.id === ownerId)?.telefone;
-  return { ...dadosPublicos, fotos: anuncio.fotos ?? [], ...(telefone ? { telefone } : {}) };
+  return {
+    ...dadosPublicos,
+    fotos: anuncio.fotos ?? [],
+    regras: anuncio.regras ?? [],
+    outrasRegras: anuncio.outrasRegras ?? '',
+    comodidades: anuncio.comodidades ?? [],
+    moradores: anuncio.moradores ?? null,
+    ...(telefone ? { telefone } : {}),
+  };
+}
+
+function validarComodidades(comodidades) {
+  if (!Array.isArray(comodidades) ||
+      comodidades.some((comodidade) => !COMODIDADES_PERMITIDAS.includes(comodidade)) ||
+      new Set(comodidades).size !== comodidades.length) {
+    throw criarErro('Selecione comodidades válidas, sem duplicatas.', 400);
+  }
+  return comodidades;
+}
+
+function validarMoradores(valor) {
+  if (valor === null) return null;
+  const moradores = numeroInformado(valor);
+  if (!Number.isSafeInteger(moradores) || moradores < 0) {
+    throw criarErro('A quantidade de moradores deve ser um número inteiro maior ou igual a zero.', 400);
+  }
+  return moradores;
+}
+
+function validarRegras(regras) {
+  if (!Array.isArray(regras) || regras.some((regra) => !REGRAS_PERMITIDAS.includes(regra)) ||
+      new Set(regras).size !== regras.length) {
+    throw criarErro('Selecione regras da casa válidas, sem duplicatas.', 400);
+  }
+  return regras;
+}
+
+function validarOutrasRegras(texto) {
+  if (typeof texto !== 'string' || texto.length > 1000) {
+    throw criarErro('Outras regras devem ter no máximo 1000 caracteres.', 400);
+  }
+  return texto.trim();
 }
 
 function validarFotos(fotos) {
@@ -36,6 +114,36 @@ function validarFotos(fotos) {
 }
 
 class AnuncioService {
+  async listarFavoritos(usuarioId) {
+    const db = await lerDb();
+    const { favoritos } = favoritosDoUsuario(db, usuarioId);
+    const ids = new Set(favoritos);
+    return db.anuncios.filter((anuncio) => ids.has(anuncio.id)).map((anuncio) => anuncioPublico(anuncio, db));
+  }
+
+  async salvarFavorito(id, usuarioId) {
+    const anuncioId = validarIdAnuncio(id);
+    const db = await lerDb();
+    const { usuario, favoritos } = favoritosDoUsuario(db, usuarioId);
+    const anuncio = db.anuncios.find((item) => item.id === anuncioId);
+    if (!anuncio) throw criarErro('Anúncio não encontrado.', 404);
+    if (!favoritos.includes(anuncioId)) {
+      usuario.favoritos = [...favoritos, anuncioId];
+      await salvarDb(db);
+    }
+    return anuncioPublico(anuncio, db);
+  }
+
+  async removerFavorito(id, usuarioId) {
+    const anuncioId = validarIdAnuncio(id);
+    const db = await lerDb();
+    const { usuario, favoritos } = favoritosDoUsuario(db, usuarioId);
+    if (favoritos.includes(anuncioId)) {
+      usuario.favoritos = favoritos.filter((item) => item !== anuncioId);
+      await salvarDb(db);
+    }
+  }
+
   async listarAnuncios(categoriaId) {
     const db = await lerDb();
 
@@ -82,11 +190,11 @@ class AnuncioService {
     const titulo = typeof dados?.titulo === 'string' ? dados.titulo.trim() : '';
     const descricao = typeof dados?.descricao === 'string' ? dados.descricao.trim() : '';
     const localizacao = typeof dados?.localizacao === 'string' ? dados.localizacao.trim() : '';
-    const preco = Number(dados?.preco);
-    const quartos = Number(dados?.quartos);
-    const banheiros = Number(dados?.banheiros);
-    const categoriaId = Number(dados?.categoriaId);
-    const status = typeof dados?.status === 'string' ? dados.status.trim() : 'published';
+    const preco = numeroInformado(dados?.preco);
+    const quartos = numeroInformado(dados?.quartos);
+    const banheiros = numeroInformado(dados?.banheiros);
+    const categoriaId = numeroInformado(dados?.categoriaId);
+    const status = typeof dados?.status === 'string' ? dados.status.trim() : dados?.status;
 
     if (!titulo) {
       throw criarErro('Título do anúncio é obrigatório.', 400);
@@ -96,7 +204,7 @@ class AnuncioService {
       throw criarErro('Descrição do anúncio é obrigatória.', 400);
     }
 
-    if (Number.isNaN(preco) || preco <= 0) {
+    if (!Number.isFinite(preco) || preco <= 0) {
       throw criarErro('Preço do anúncio deve ser um número maior que zero.', 400);
     }
 
@@ -116,7 +224,7 @@ class AnuncioService {
       throw criarErro('categoriaId é obrigatório e deve ser válido.', 400);
     }
 
-    if (!STATUS_PERMITIDOS.includes(status)) {
+    if (status !== undefined && !STATUS_PERMITIDOS.includes(status)) {
       throw criarErro(
         'Status inválido. Valores permitidos: published, reserved, completed, cancelled.',
         400
@@ -131,8 +239,12 @@ class AnuncioService {
       quartos,
       banheiros,
       categoriaId,
-      status,
+      ...(status !== undefined ? { status } : {}),
       ...(dados?.fotos !== undefined ? { fotos: validarFotos(dados.fotos) } : {}),
+      ...(dados?.regras !== undefined ? { regras: validarRegras(dados.regras) } : {}),
+      ...(dados?.outrasRegras !== undefined ? { outrasRegras: validarOutrasRegras(dados.outrasRegras) } : {}),
+      ...(dados?.comodidades !== undefined ? { comodidades: validarComodidades(dados.comodidades) } : {}),
+      ...(dados?.moradores !== undefined ? { moradores: validarMoradores(dados.moradores) } : {}),
     };
   }
 
@@ -149,8 +261,9 @@ class AnuncioService {
     }
 
     const novoAnuncio = {
-      id: gerarProximoId(db.anuncios),
+      id: gerarProximoId(db, 'anuncios'),
       ...anuncioValido,
+      status: anuncioValido.status ?? 'published',
       ownerId: usuarioId,
     };
 
@@ -240,6 +353,13 @@ class AnuncioService {
       throw criarErro('Anúncio não encontrado.', 404);
     }
 
+    preservarSequencia(db, 'anuncios');
+    for (const usuario of db.usuarios) {
+      const { favoritos } = favoritosDoUsuario(db, usuario.id);
+      if (favoritos.includes(anuncioId)) {
+        usuario.favoritos = favoritos.filter((item) => item !== anuncioId);
+      }
+    }
     db.anuncios.splice(anuncioIndex, 1);
     await salvarDb(db);
   }
