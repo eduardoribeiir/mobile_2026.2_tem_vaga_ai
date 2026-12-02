@@ -1,4 +1,11 @@
 node_modules/
-.env
-.DS_Store
+.expo/
+dist/
 .vscode/
+.env
+.env.*
+!.env.example
+*.log
+backend/src/data/db.json
+backend/src/data/db.json.*.tmp
+frontend/.github/modernize/

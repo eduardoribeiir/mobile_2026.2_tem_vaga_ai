@@ -1,0 +1,130 @@
+@baseUrl = http://localhost:3001
+@token = cole-o-token-retornado-no-cadastro-ou-login
+@anuncioId = substitua-pelo-id-do-anuncio-criado
+
+### 01 - Verificar API
+GET {{baseUrl}}/
+
+### 02 - Criar conta (senha: mínimo 8 caracteres, maiúscula e número)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nome": "Pessoa de Teste",
+  "email": "teste@example.com",
+  "telefone": "88999990000",
+  "senha": "SenhaTeste1"
+}
+
+### 03 - Entrar (copie o token retornado para @token)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "teste@example.com",
+  "senha": "SenhaTeste1"
+}
+
+### 04 - Consultar usuário autenticado
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### 05 - Listar categorias
+GET {{baseUrl}}/categorias
+
+### 06 - Buscar categoria por ID
+GET {{baseUrl}}/categorias/6
+
+### 07 - Criar categoria
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+
+{
+  "nome": "Casa"
+}
+
+### 08 - Atualizar categoria
+PUT {{baseUrl}}/categorias/9
+Content-Type: application/json
+
+{
+  "nome": "República Estudantil"
+}
+
+### 09 - Listar anúncios públicos
+GET {{baseUrl}}/anuncios
+
+### 10 - Criar anúncio (copie o ID da resposta para @anuncioId)
+POST {{baseUrl}}/anuncios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "titulo": "Quarto próximo à UFC",
+  "descricao": "Quarto mobiliado próximo ao campus.",
+  "preco": 450,
+  "localizacao": "Centro, Quixadá",
+  "quartos": 1,
+  "banheiros": 1,
+  "categoriaId": 4
+}
+
+### 11 - Listar meus anúncios
+GET {{baseUrl}}/anuncios/mine
+Authorization: Bearer {{token}}
+
+### 12 - Buscar anúncio por ID
+GET {{baseUrl}}/anuncios/{{anuncioId}}
+
+### 13 - Atualizar anúncio próprio
+PUT {{baseUrl}}/anuncios/{{anuncioId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "titulo": "Kitnet próxima à UFC atualizada",
+  "descricao": "Kitnet mobiliada com internet inclusa.",
+  "preco": 700,
+  "localizacao": "Centro, Quixadá",
+  "quartos": 1,
+  "banheiros": 1,
+  "categoriaId": 3,
+  "status": "published"
+}
+
+### 14 - Alterar status do anúncio próprio
+PATCH {{baseUrl}}/anuncios/{{anuncioId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "reserved"
+}
+
+### 15 - Excluir anúncio próprio
+DELETE {{baseUrl}}/anuncios/{{anuncioId}}
+Authorization: Bearer {{token}}
+
+### 16 - Sair e revogar a sessão
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token}}
+
+### 17 - Erro - categoria inexistente
+GET {{baseUrl}}/categorias/999
+
+### 18 - Erro - categoria duplicada
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+
+{
+  "nome": "Kitnet"
+}
+
+### 19 - Erro - status inválido
+PATCH {{baseUrl}}/anuncios/{{anuncioId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "invalido"
+}
