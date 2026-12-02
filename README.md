@@ -213,8 +213,3 @@ As telas de referência estão em [`docs/prototipo/`](./docs/prototipo):
 **Fluxo:** criar `feature/*` a partir de `develop` → commits pequenos → Pull Request para `develop` → revisão/validação → merge em `main` apenas para entregas estáveis. Nenhuma alteração direta na `main`.
 
 O repositório reúne `backend`, `frontend` e as telas de referência. Na verificação anterior à publicação, o GitHub possuía `main` e `master`, sem `develop` ou `feature/*`; é necessário estabelecer esse fluxo de branches para a equipe.
-
-| Integrante | Funcionalidade | Branch | Commits / Pull Requests |
-|---|---|---|---|
-| Luiz Eduardo Paiva Ribeiro | API REST e documentação | `main` | [Histórico verificado no GitHub](https://github.com/eduardoribeiir/mobile_2026.2_tem_vaga_ai/commits/main/) |
-| Luiz Eduardo Paiva Ribeiro | Frontend mobile e integração com a API | [PREENCHER] | [PREENCHER] |
